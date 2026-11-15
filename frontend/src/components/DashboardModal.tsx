@@ -1,7 +1,7 @@
 import React from 'react';
 import { 
-  X, LayoutDashboard, FileText, 
-  ShieldCheck, ArrowRight, Copy, Check
+  X, LayoutDashboard, FileText, BookOpen, 
+  ShieldCheck, ArrowRight, Sparkles, Copy, Check
 } from 'lucide-react';
 import type { DocumentItem } from '../types';
 
@@ -11,7 +11,7 @@ interface DashboardModalProps {
   userEmail: string | null;
   memberId: string;
   documents: DocumentItem[];
-  onSelectDocAndOpenWorkspace: (doc: DocumentItem) => void;
+  onSelectDocAndOpenWorkspace?: (doc: DocumentItem) => void;
 }
 
 export const DashboardModal: React.FC<DashboardModalProps> = ({
@@ -36,121 +36,122 @@ export const DashboardModal: React.FC<DashboardModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex items-center justify-center p-4">
-      <div className="bg-hm-sheet rounded-sm max-w-2xl w-full shadow-xl border border-hm-rule-2 overflow-hidden max-h-[90vh] flex flex-col font-sans select-none">
+    <div className="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4">
+      <div className="bg-white rounded-xl max-w-xl w-full shadow-xl border border-slate-200 overflow-hidden max-h-[85vh] flex flex-col font-sans">
         {/* Header Modal */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-hm-rule bg-hm-paper-2">
-          <div className="flex items-center gap-3">
-            <div className="w-8 h-8 rounded-xs bg-hm-ink text-hm-paper flex items-center justify-center font-mono font-bold text-xs">
-              <LayoutDashboard className="w-4 h-4" />
+        <div className="flex items-center justify-between px-5 py-3.5 border-b border-slate-100">
+          <div className="flex items-center gap-2.5">
+            <div className="w-7 h-7 rounded-lg bg-indigo-600 text-white flex items-center justify-center">
+              <LayoutDashboard className="w-3.5 h-3.5" />
             </div>
             <div>
-              <h2 className="text-base font-display font-bold text-hm-ink">Dashboard Belajar Pelajar</h2>
-              <p className="text-xs text-hm-muted">Ringkasan aktivitas materi & status keanggotaan terindeks</p>
+              <h2 className="text-sm font-bold text-slate-900">Dashboard Belajar</h2>
+              <p className="text-[11px] text-slate-500">Ringkasan aktivitas materi & status akun</p>
             </div>
           </div>
           <button
             onClick={onClose}
-            className="p-1 rounded-xs text-hm-muted hover:text-hm-ink hover:bg-hm-paper-3 transition-colors cursor-pointer"
+            className="p-1 rounded text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition cursor-pointer"
+            aria-label="Tutup modal"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
         {/* Konten Dashboard */}
-        <div className="p-6 overflow-y-auto space-y-5">
+        <div className="p-5 overflow-y-auto space-y-4">
           {/* Kartu Profil Member */}
-          <div className="bg-hm-paper-2 p-4 rounded-xs border border-hm-rule text-hm-ink">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <div>
-                <span className="text-[10px] font-mono uppercase tracking-wider text-hm-muted">
-                  Akun Pelajar Terdaftar
-                </span>
-                <h3 className="text-base font-display font-bold text-hm-ink mt-0.5">
-                  {userEmail || 'Siswa Konco-Sinauku'}
-                </h3>
-                <div className="inline-flex items-center gap-2 mt-2 px-2.5 py-1 rounded-xs bg-hm-sheet border border-hm-rule font-mono text-xs">
-                  <ShieldCheck className="w-3.5 h-3.5 text-hm-accent" />
-                  <span className="font-semibold text-hm-ink">{memberId}</span>
-                  <button
-                    onClick={handleCopyId}
-                    className="ml-1 text-hm-muted hover:text-hm-ink transition-colors cursor-pointer"
-                    title="Salin Member ID"
-                  >
-                    {copied ? <Check className="w-3 h-3 text-emerald-600" /> : <Copy className="w-3 h-3" />}
-                  </button>
-                </div>
+          <div className="bg-slate-900 text-white p-4 rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <span className="text-[10px] font-mono uppercase tracking-wider text-slate-400">
+                Akun Terdaftar
+              </span>
+              <h3 className="text-sm font-bold mt-0.5">{userEmail || 'Siswa Konco-Sinauku'}</h3>
+              <div className="inline-flex items-center gap-1.5 mt-1.5 px-2 py-0.5 rounded bg-white/10 text-xs">
+                <ShieldCheck className="w-3.5 h-3.5 text-indigo-400" />
+                <span className="font-mono text-[11px]">{memberId}</span>
+                <button
+                  onClick={handleCopyId}
+                  className="ml-1 text-slate-400 hover:text-white transition cursor-pointer"
+                  title="Salin Member ID"
+                >
+                  {copied ? <Check className="w-3 h-3 text-emerald-400" /> : <Copy className="w-3 h-3" />}
+                </button>
               </div>
+            </div>
 
-              <div className="self-start sm:self-center">
-                <span className="px-2.5 py-1 rounded-xs bg-emerald-50 text-emerald-800 border border-emerald-300 text-xs font-mono font-semibold">
-                  Status: Terverifikasi RAG
-                </span>
-              </div>
+            <div className="self-start sm:self-center">
+              <span className="px-2.5 py-1 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 text-[11px] font-medium font-mono">
+                Status: RAG Aktif
+              </span>
             </div>
           </div>
 
-          {/* 3 Metrik Statistik Tabular */}
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <div className="bg-hm-paper p-4 rounded-xs border border-hm-rule">
-              <span className="text-xs font-display font-medium text-hm-muted block mb-1">Materi Tersimpan</span>
-              <p className="text-2xl font-mono font-bold text-hm-ink tabular-nums">{documents.length}</p>
-              <span className="text-[10px] text-hm-subtle font-mono">Dokumen Aktif</span>
+          {/* 3 Statistik Tabular */}
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            <div className="bg-slate-50 p-3 rounded-lg border border-slate-200">
+              <div className="flex items-center gap-1.5 text-slate-500 mb-1">
+                <FileText className="w-3.5 h-3.5 text-slate-400" />
+                <span className="text-[11px]">Materi</span>
+              </div>
+              <p className="text-xl font-bold font-mono tabular-nums text-slate-900">{documents.length}</p>
             </div>
 
-            <div className="bg-hm-paper p-4 rounded-xs border border-hm-rule">
-              <span className="text-xs font-display font-medium text-hm-muted block mb-1">Total Halaman</span>
-              <p className="text-2xl font-mono font-bold text-hm-ink tabular-nums">{totalPages}</p>
-              <span className="text-[10px] text-hm-subtle font-mono">Halaman Terindeks</span>
+            <div className="bg-slate-50 p-3 rounded-lg border border-slate-200">
+              <div className="flex items-center gap-1.5 text-slate-500 mb-1">
+                <BookOpen className="w-3.5 h-3.5 text-slate-400" />
+                <span className="text-[11px]">Halaman</span>
+              </div>
+              <p className="text-xl font-bold font-mono tabular-nums text-slate-900">{totalPages}</p>
             </div>
 
-            <div className="bg-hm-paper p-4 rounded-xs border border-hm-rule">
-              <span className="text-xs font-display font-medium text-hm-muted block mb-1">Kapasitas Berkas</span>
-              <p className="text-2xl font-mono font-bold text-hm-ink tabular-nums">{totalSizeMB} <span className="text-sm font-sans font-normal text-hm-muted">MB</span></p>
-              <span className="text-[10px] text-hm-subtle font-mono">PostgreSQL Vector</span>
+            <div className="bg-slate-50 p-3 rounded-lg border border-slate-200">
+              <div className="flex items-center gap-1.5 text-slate-500 mb-1">
+                <Sparkles className="w-3.5 h-3.5 text-slate-400" />
+                <span className="text-[11px]">Kapasitas</span>
+              </div>
+              <p className="text-xl font-bold font-mono tabular-nums text-slate-900">{totalSizeMB} MB</p>
             </div>
           </div>
 
           {/* Daftar Dokumen Belajar */}
           <div>
-            <div className="flex items-center justify-between mb-2">
-              <h4 className="text-xs font-display font-bold text-hm-ink uppercase tracking-wider">
-                Koleksi Modul ({documents.length})
-              </h4>
-            </div>
+            <h4 className="text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-2">
+              Daftar Materi Terindeks ({documents.length})
+            </h4>
 
             {documents.length === 0 ? (
-              <div className="text-center py-8 bg-hm-paper rounded-xs border border-hm-rule">
-                <FileText className="w-6 h-6 text-hm-subtle mx-auto mb-2 opacity-50" />
-                <p className="text-xs font-display font-medium text-hm-ink">Belum Ada Materi Belajar</p>
-                <p className="text-[11px] text-hm-muted mt-0.5">Unggah berkas PDF di beranda untuk memulai.</p>
+              <div className="text-center py-6 bg-slate-50 rounded-lg border border-slate-200">
+                <p className="text-xs text-slate-500">Belum ada dokumen yang diunggah.</p>
               </div>
             ) : (
-              <div className="space-y-1.5 max-h-56 overflow-y-auto pr-1">
+              <div className="space-y-1.5 max-h-48 overflow-y-auto">
                 {documents.map((doc) => (
                   <div
                     key={doc.id}
                     onClick={() => {
-                      onSelectDocAndOpenWorkspace(doc);
+                      if (onSelectDocAndOpenWorkspace) {
+                        onSelectDocAndOpenWorkspace(doc);
+                      }
                       onClose();
                     }}
-                    className="p-3 rounded-xs border border-hm-rule bg-hm-sheet hover:border-hm-rule-2 hover:bg-hm-paper-2 transition-colors cursor-pointer flex items-center justify-between group"
+                    className="p-2.5 rounded-lg border border-slate-200 hover:border-slate-300 hover:bg-slate-50 transition-colors cursor-pointer flex items-center justify-between group"
                   >
-                    <div className="flex items-center gap-2.5 overflow-hidden">
-                      <FileText className="w-4 h-4 text-hm-accent shrink-0" />
+                    <div className="flex items-center gap-2 overflow-hidden mr-2">
+                      <FileText className="w-3.5 h-3.5 text-slate-400 shrink-0" />
                       <div className="overflow-hidden">
-                        <p className="text-xs font-display font-medium text-hm-ink truncate group-hover:text-hm-accent transition-colors">
+                        <p className="text-xs font-medium text-slate-800 truncate group-hover:text-indigo-600 transition-colors">
                           {doc.filename}
                         </p>
-                        <p className="text-[11px] font-mono text-hm-muted tabular-nums">
-                          {doc.page_count} Hal · {(doc.file_size_bytes / (1024 * 1024)).toFixed(1)} MB
+                        <p className="text-[10px] text-slate-400 font-mono">
+                          {doc.page_count} Hal • {(doc.file_size_bytes / (1024 * 1024)).toFixed(1)} MB
                         </p>
                       </div>
                     </div>
 
-                    <div className="flex items-center gap-1 text-xs font-display font-semibold text-hm-accent shrink-0">
+                    <div className="flex items-center gap-1 text-[11px] text-indigo-600 font-medium shrink-0">
                       <span>Buka</span>
-                      <ArrowRight className="w-3.5 h-3.5" />
+                      <ArrowRight className="w-3 h-3" />
                     </div>
                   </div>
                 ))}

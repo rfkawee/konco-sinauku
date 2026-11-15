@@ -34,96 +34,112 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex items-center justify-center p-4">
-      <div className="bg-hm-sheet rounded-sm max-w-lg w-full shadow-xl border border-hm-rule-2 overflow-hidden max-h-[90vh] flex flex-col font-sans select-none">
+    <div className="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4">
+      <div className="bg-white rounded-xl max-w-md w-full shadow-xl border border-slate-200 overflow-hidden max-h-[85vh] flex flex-col font-sans">
         {/* Header Modal */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-hm-rule bg-hm-paper-2">
-          <div className="flex items-center gap-3">
-            <div className="w-8 h-8 rounded-xs bg-hm-ink text-hm-paper flex items-center justify-center font-mono font-bold text-xs">
-              <Settings className="w-4 h-4" />
+        <div className="flex items-center justify-between px-5 py-3.5 border-b border-slate-100">
+          <div className="flex items-center gap-2.5">
+            <div className="w-7 h-7 rounded-lg bg-slate-800 text-white flex items-center justify-center">
+              <Settings className="w-3.5 h-3.5" />
             </div>
             <div>
-              <h2 className="text-base font-display font-bold text-hm-ink">Pengaturan Sistem & AI</h2>
-              <p className="text-xs text-hm-muted">Konfigurasi arsitektur & parameter akun pelajar</p>
+              <h2 className="text-sm font-bold text-slate-900">Pengaturan Sistem & AI</h2>
+              <p className="text-[11px] text-slate-500">Konfigurasi arsitektur & parameter akun</p>
             </div>
           </div>
           <button
             onClick={onClose}
-            className="p-1 rounded-xs text-hm-muted hover:text-hm-ink hover:bg-hm-paper-3 transition-colors cursor-pointer"
+            className="p-1 rounded text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition cursor-pointer"
+            aria-label="Tutup modal"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
         {/* Konten Pengaturan */}
-        <div className="p-6 overflow-y-auto space-y-4 text-xs text-hm-ink">
+        <div className="p-5 overflow-y-auto space-y-4 text-xs text-slate-700">
           {clearedNotice && (
-            <div className="p-3 rounded-xs bg-emerald-50 border border-emerald-300 text-emerald-900 flex items-center gap-2 font-sans">
-              <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+            <div className="p-2.5 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-700 flex items-center gap-2">
+              <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
               <span>Cache preferensi lokal berhasil dibersihkan.</span>
             </div>
           )}
 
           {/* Bagian 1: Akun & Keanggotaan */}
-          <div className="bg-hm-paper p-4 rounded-xs border border-hm-rule space-y-2">
-            <h4 className="font-display font-bold text-hm-ink uppercase tracking-wider text-[11px] flex items-center gap-1.5">
-              <ShieldCheck className="w-3.5 h-3.5 text-hm-accent" />
-              <span>Identitas Pelajar</span>
+          <div className="bg-slate-50 p-3.5 rounded-lg border border-slate-200 space-y-2">
+            <h4 className="font-semibold text-slate-900 text-[11px] flex items-center gap-1.5">
+              <ShieldCheck className="w-3.5 h-3.5 text-indigo-600" />
+              <span>Informasi Keanggotaan</span>
             </h4>
-            <div className="flex items-center justify-between py-1 border-b border-hm-rule font-sans">
-              <span className="text-hm-muted">Email Pengguna:</span>
-              <span className="font-medium text-hm-ink">{userEmail || 'Tamu'}</span>
+            <div className="flex items-center justify-between py-1 border-b border-slate-200/60 text-[11px]">
+              <span className="text-slate-500">Email Akun:</span>
+              <span className="font-medium text-slate-900">{userEmail || 'Tamu'}</span>
             </div>
-            <div className="flex items-center justify-between py-1 border-b border-hm-rule font-mono">
-              <span className="text-hm-muted font-sans">Member ID:</span>
-              <span className="font-bold text-hm-accent">{memberId}</span>
+            <div className="flex items-center justify-between py-1 border-b border-slate-200/60 text-[11px]">
+              <span className="text-slate-500">Member ID:</span>
+              <span className="font-mono font-medium text-indigo-700">{memberId}</span>
             </div>
-            <div className="flex items-center justify-between py-1 font-sans">
-              <span className="text-hm-muted">Isolasi Basis Data:</span>
-              <span className="px-1.5 py-0.2 rounded-xs bg-emerald-50 text-emerald-800 border border-emerald-200 font-mono text-[10px]">
-                Active (Row-Level Security)
+            <div className="flex items-center justify-between py-1 text-[11px]">
+              <span className="text-slate-500">Isolasi Data:</span>
+              <span className="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 font-mono text-[10px] font-medium">
+                Aktif (Strict per-member)
               </span>
             </div>
           </div>
 
-          {/* Bagian 2: Mesin AI Google Gemini */}
-          <div className="bg-hm-paper p-4 rounded-xs border border-hm-rule space-y-2">
-            <h4 className="font-display font-bold text-hm-ink uppercase tracking-wider text-[11px] flex items-center gap-1.5">
-              <Cpu className="w-3.5 h-3.5 text-hm-accent" />
-              <span>Arsitektur Multi-Agent & RAG</span>
+          {/* Bagian 2: Mesin AI */}
+          <div className="bg-slate-50 p-3.5 rounded-lg border border-slate-200 space-y-2">
+            <h4 className="font-semibold text-slate-900 text-[11px] flex items-center gap-1.5">
+              <Cpu className="w-3.5 h-3.5 text-indigo-600" />
+              <span>Mesin AI & LLM Engine</span>
             </h4>
-            <div className="flex items-center justify-between py-1 border-b border-hm-rule">
-              <span className="text-hm-muted">Model Tutor & Summary:</span>
-              <span className="font-mono text-hm-ink font-medium">Gemini 3.8 Flash</span>
+            <div className="flex items-center justify-between py-1 border-b border-slate-200/60 text-[11px]">
+              <span className="text-slate-500">Model Generasi:</span>
+              <span className="font-mono text-slate-900">OpenRouter (Free) / Gemini 3.8</span>
             </div>
-            <div className="flex items-center justify-between py-1 border-b border-hm-rule">
-              <span className="text-hm-muted">Model Embedding:</span>
-              <span className="font-mono text-hm-ink font-medium">text-embedding-004 (768 Dimensi)</span>
+            <div className="flex items-center justify-between py-1 border-b border-slate-200/60 text-[11px]">
+              <span className="text-slate-500">Model Embedding:</span>
+              <span className="font-mono text-slate-900">text-embedding-004 (768 Dimensi)</span>
             </div>
-            <div className="flex items-center justify-between py-1">
-              <span className="text-hm-muted">Vector Database:</span>
-              <span className="font-mono text-hm-ink font-medium">PostgreSQL + pgvector (Supabase)</span>
+            <div className="flex items-center justify-between py-1 text-[11px]">
+              <span className="text-slate-500">Streaming Response:</span>
+              <span className="font-mono text-slate-900">Server-Sent Events (SSE)</span>
             </div>
           </div>
 
-          {/* Bagian 3: Pemeliharaan Cache */}
-          <div className="bg-hm-paper p-4 rounded-xs border border-hm-rule space-y-2">
-            <h4 className="font-display font-bold text-hm-ink uppercase tracking-wider text-[11px] flex items-center gap-1.5">
-              <HardDrive className="w-3.5 h-3.5 text-hm-muted" />
-              <span>Penyimpanan Lokal Browser</span>
+          {/* Bagian 3: Batasan Dokumen */}
+          <div className="bg-slate-50 p-3.5 rounded-lg border border-slate-200 space-y-2">
+            <h4 className="font-semibold text-slate-900 text-[11px] flex items-center gap-1.5">
+              <HardDrive className="w-3.5 h-3.5 text-slate-500" />
+              <span>Spesifikasi Berkas</span>
             </h4>
-            <p className="text-xs text-hm-muted font-sans leading-relaxed">
-              Jika mengalami kendala tampilan atau sesi yang tidak sinkron, Anda dapat membersihkan cache browser lokal.
-            </p>
-            <div className="pt-1">
-              <button
-                onClick={handleClearCache}
-                className="hm-btn-secondary text-xs py-1.5 px-3 text-rose-700 hover:text-rose-800 border-rose-200"
-              >
-                <Trash2 className="w-3.5 h-3.5" />
-                <span>Bersihkan Cache Lokal</span>
-              </button>
+            <div className="flex items-center justify-between py-1 border-b border-slate-200/60 text-[11px]">
+              <span className="text-slate-500">Format:</span>
+              <span className="font-mono text-slate-900">Portable Document Format (.pdf)</span>
             </div>
+            <div className="flex items-center justify-between py-1 border-b border-slate-200/60 text-[11px]">
+              <span className="text-slate-500">Maks. Ukuran:</span>
+              <span className="font-mono text-slate-900">20 MB</span>
+            </div>
+            <div className="flex items-center justify-between py-1 text-[11px]">
+              <span className="text-slate-500">Maks. Halaman:</span>
+              <span className="font-mono text-slate-900">50 Halaman per berkas</span>
+            </div>
+          </div>
+
+          {/* Pembersihan Cache */}
+          <div className="pt-2 flex items-center justify-between">
+            <div>
+              <p className="font-medium text-slate-800 text-xs">Bersihkan Cache Lokal</p>
+              <p className="text-[11px] text-slate-400">Hapus cache preferensi tampilan browser</p>
+            </div>
+            <button
+              onClick={handleClearCache}
+              className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-slate-200 hover:border-rose-300 hover:bg-rose-50 text-slate-600 hover:text-rose-600 font-medium transition-colors cursor-pointer text-xs"
+            >
+              <Trash2 className="w-3 h-3" />
+              <span>Bersihkan</span>
+            </button>
           </div>
         </div>
       </div>

@@ -1,5 +1,5 @@
 import React from 'react';
-import { ArrowLeft, Layers } from 'lucide-react';
+import { BookOpen, ArrowLeft, FileText } from 'lucide-react';
 import type { DocumentItem } from '../types';
 import { ProfileDropdown } from './ProfileDropdown';
 
@@ -25,63 +25,51 @@ export const Navbar: React.FC<NavbarProps> = ({
   onOpenSettings,
 }) => {
   return (
-    <header className="h-15 border-b border-hm-rule bg-hm-sheet px-4 md:px-6 flex items-center justify-between sticky top-0 z-30 select-none">
-      {/* Left Masthead */}
+    <header className="h-14 border-b border-slate-200/80 bg-white/95 backdrop-blur-xs px-4 md:px-6 flex items-center justify-between sticky top-0 z-30 shrink-0">
       <div className="flex items-center gap-3">
         {onBackToLanding && (
           <button
             onClick={onBackToLanding}
-            className="p-1.5 rounded-sm text-hm-muted hover:text-hm-ink hover:bg-hm-paper-2 transition-colors cursor-pointer border border-transparent hover:border-hm-rule"
+            className="p-1.5 rounded-md text-slate-500 hover:text-slate-900 hover:bg-slate-100 transition-colors cursor-pointer"
             title="Kembali ke Beranda"
+            aria-label="Kembali ke Beranda"
           >
             <ArrowLeft className="w-4 h-4" />
           </button>
         )}
-
         <div 
           onClick={onBackToLanding}
           className="flex items-center gap-2.5 cursor-pointer group"
           title="Ke Beranda"
         >
-          {/* Hallmark Archival Emblem */}
-          <div className="w-8 h-8 rounded-sm bg-hm-ink text-hm-paper flex items-center justify-center font-mono font-bold text-xs tracking-tighter shadow-xs">
-            KS
+          <div className="w-8 h-8 rounded-lg bg-indigo-600 flex items-center justify-center text-white shrink-0 shadow-2xs group-hover:bg-indigo-700 transition-colors">
+            <BookOpen className="w-4 h-4" />
           </div>
-
-          <div className="flex flex-col">
-            <div className="flex items-center gap-2">
-              <h1 className="font-display font-bold text-hm-ink text-sm tracking-tight group-hover:text-hm-accent transition-colors">
-                Konco-Sinauku
-              </h1>
-              <span className="text-[11px] font-mono px-1.5 py-0.2 rounded-xs bg-hm-paper-2 text-hm-muted border border-hm-rule">
-                v2.0 · RAG
-              </span>
-            </div>
-            
-            <p className="text-[11px] text-hm-muted hidden sm:flex items-center gap-1 font-sans">
-              {activeDoc ? (
-                <>
-                  <span className="font-medium text-hm-ink truncate max-w-[220px]">{activeDoc.filename}</span>
-                  <span className="text-hm-subtle">·</span>
-                  <span className="font-mono tabular-nums">{activeDoc.page_count} Hal</span>
-                </>
-              ) : (
-                <span>Ruang Belajar Akademis</span>
-              )}
-            </p>
+          <div className="flex items-center gap-2">
+            <h1 className="font-semibold text-slate-900 text-sm tracking-tight">Konco-Sinauku</h1>
+            <span className="text-[11px] font-medium px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 border border-slate-200">
+              Workspace
+            </span>
           </div>
         </div>
+
+        {activeDoc && (
+          <div className="hidden lg:flex items-center gap-2 ml-4 pl-4 border-l border-slate-200 text-xs text-slate-500">
+            <FileText className="w-3.5 h-3.5 text-slate-400" />
+            <span className="font-medium text-slate-700 truncate max-w-xs">{activeDoc.filename}</span>
+            <span className="tabular-nums text-slate-400">({activeDoc.page_count} Hal)</span>
+          </div>
+        )}
       </div>
 
-      {/* Right Actions */}
-      <div className="flex items-center gap-2.5">
+      <div className="flex items-center gap-2">
+        {/* Navigasi cepat ke Beranda */}
         {onBackToLanding && (
           <button
             onClick={onBackToLanding}
-            className="hidden md:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-sm text-xs font-display font-medium text-hm-muted hover:text-hm-ink hover:bg-hm-paper-2 border border-transparent hover:border-hm-rule transition-colors cursor-pointer"
+            className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-colors cursor-pointer"
           >
-            <Layers className="w-3.5 h-3.5" />
-            <span>Katalog Materi</span>
+            <span>Beranda</span>
           </button>
         )}
 

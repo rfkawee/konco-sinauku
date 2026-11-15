@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { Send, Loader2, Bookmark, Trash2, ArrowUpRight } from 'lucide-react';
+import { Send, Bot, User, Loader2, Bookmark, Trash2 } from 'lucide-react';
 import type { DocumentItem, ChatMessage } from '../types';
 import { sendChatStreaming, fetchChatHistory, clearChatHistory } from '../lib/api';
 
@@ -22,6 +22,7 @@ export const ChatModule: React.FC<ChatModuleProps> = ({ document, onJumpToPage }
     scrollToBottom();
   }, [messages]);
 
+  // Muat riwayat chat dari server khusus untuk member_id aktif & dokumen ini
   useEffect(() => {
     let isMounted = true;
     if (document) {
@@ -36,7 +37,7 @@ export const ChatModule: React.FC<ChatModuleProps> = ({ document, onJumpToPage }
                 {
                   id: 'welcome',
                   role: 'assistant',
-                  content: `Halo! Saya Asisten Akademis Konco-Sinauku. Dokumen **${document.filename}** (${document.page_count} halaman) telah siap dipelajari. Silakan tanyakan konsep, pembuktian rumus, atau materi apa pun yang ada pada dokumen ini.`,
+                  content: `Halo! Saya Asisten Akademis Konco-Sinauku. Dokumen **${document.filename}** (${document.page_count} halaman) telah siap dipelajari. Tanyakan konsep, rumus, atau materi apa pun yang ingin Anda diskusikan.`,
                   citations: [],
                 },
               ]);
@@ -130,6 +131,7 @@ export const ChatModule: React.FC<ChatModuleProps> = ({ document, onJumpToPage }
     );
   };
 
+  // Helper untuk merender tag [Halaman X] menjadi tombol modern yang melompatkan PDF
   const renderMessageContent = (content: string) => {
     const parts = content.split(/(\[Halaman\s+\d+\])/g);
     return parts.map((part, i) => {
@@ -140,11 +142,11 @@ export const ChatModule: React.FC<ChatModuleProps> = ({ document, onJumpToPage }
           <button
             key={i}
             onClick={() => onJumpToPage(pageNum)}
-            className="hm-citation-tag"
+            className="inline-flex items-center gap-1 mx-1 px-1.5 py-0.5 rounded border border-indigo-200 bg-indigo-50/70 hover:bg-indigo-100 text-indigo-700 font-mono text-[11px] font-semibold transition-colors cursor-pointer"
             title={`Buka Halaman ${pageNum} di PDF`}
           >
-            <Bookmark className="w-2.5 h-2.5 text-hm-accent" />
-            <span>Hal {pageNum}</span>
+            <Bookmark className="w-3 h-3 text-indigo-600" />
+            <span>[Hal {pageNum}]</span>
           </button>
         );
       }
@@ -154,33 +156,33 @@ export const ChatModule: React.FC<ChatModuleProps> = ({ document, onJumpToPage }
 
   if (!document) {
     return (
-      <div className="h-full flex items-center justify-center p-8 text-center text-hm-muted text-xs">
+      <div className="h-full flex items-center justify-center p-8 text-center text-slate-400 text-xs">
         Pilih materi terlebih dahulu untuk memulai sesi Tanya Jawab.
       </div>
     );
   }
 
   return (
-    <div className="h-full flex flex-col bg-hm-sheet">
+    <div className="h-full flex flex-col bg-white">
       {/* Sub-bar Riwayat Chat */}
-      <div className="px-4 py-2 bg-hm-paper-2 border-b border-hm-rule flex items-center justify-between text-xs text-hm-muted select-none">
-        <span className="font-display font-semibold text-hm-ink text-[11px] truncate max-w-[200px]">
-          Sesi Tanya Jawab ({messages.filter(m => m.id !== 'welcome').length} pesan)
+      <div className="px-4 py-2 bg-slate-50/60 border-b border-slate-200/80 flex items-center justify-between text-xs text-slate-500 shrink-0">
+        <span className="font-medium text-slate-600 text-[11px] truncate max-w-[200px]">
+          Riwayat Diskusi ({messages.filter(m => m.id !== 'welcome').length} pesan)
         </span>
         {messages.filter(m => m.id !== 'welcome').length > 0 && (
           <button
             onClick={handleClearChat}
-            className="flex items-center gap-1 text-hm-muted hover:text-rose-700 transition-colors cursor-pointer text-[11px] font-medium"
+            className="flex items-center gap-1 text-slate-400 hover:text-rose-600 transition-colors cursor-pointer text-[11px] font-medium"
             title="Bersihkan riwayat percakapan materi ini"
           >
             <Trash2 className="w-3 h-3" />
-            <span>Bersihkan Chat</span>
+            <span>Bersihkan</span>
           </button>
         )}
       </div>
 
-      {/* Area Percakapan */}
-      <div className="flex-1 overflow-y-auto p-4 md:p-5 space-y-4">
+      {/* Area Obrolan */}
+      <div className="flex-1 overflow-y-auto p-4 space-y-4">
         {messages.map((msg) => {
           const isUser = msg.role === 'user';
           return (
@@ -188,46 +190,40 @@ export const ChatModule: React.FC<ChatModuleProps> = ({ document, onJumpToPage }
               key={msg.id}
               className={`flex items-start gap-2.5 ${isUser ? 'flex-row-reverse' : 'flex-row'}`}
             >
-              {/* Monogram Badge */}
               <div
-                className={`w-6 h-6 rounded-xs flex items-center justify-center shrink-0 text-[10px] font-mono font-bold select-none ${
-                  isUser
-                    ? 'bg-hm-accent text-hm-paper'
-                    : 'bg-hm-ink text-hm-paper'
+                className={`w-6 h-6 rounded-md flex items-center justify-center shrink-0 text-xs font-semibold ${
+                  isUser ? 'bg-slate-900 text-white' : 'bg-indigo-600 text-white shadow-2xs'
                 }`}
               >
-                {isUser ? 'U' : 'AI'}
+                {isUser ? <User className="w-3.5 h-3.5" /> : <Bot className="w-3.5 h-3.5" />}
               </div>
 
-              {/* Message Bubble */}
               <div
-                className={`max-w-[86%] rounded-sm p-3.5 text-xs leading-relaxed ${
+                className={`max-w-[85%] rounded-xl px-3.5 py-2.5 text-xs leading-relaxed ${
                   isUser
-                    ? 'bg-hm-ink text-hm-paper font-sans'
-                    : 'bg-hm-paper border border-hm-rule text-hm-ink shadow-subtle'
+                    ? 'bg-slate-900 text-white'
+                    : 'bg-slate-50 border border-slate-200 text-slate-800'
                 }`}
               >
-                <div className={`whitespace-pre-wrap ${!isUser ? 'font-reading text-[14.5px] leading-[1.65]' : 'font-sans'}`}>
-                  {renderMessageContent(msg.content)}
-                  {msg.isStreaming && (
-                    <span className="inline-block w-1.5 h-3.5 bg-hm-accent ml-1 animate-pulse align-middle" />
-                  )}
-                </div>
+                <div className="whitespace-pre-wrap">{renderMessageContent(msg.content)}</div>
 
-                {/* Badge Sitasi Footer */}
+                {msg.isStreaming && (
+                  <span className="inline-block w-1.5 h-3.5 bg-indigo-600 ml-1 animate-pulse align-middle" />
+                )}
+
+                {/* Sitasi Lampiran Jika Ada */}
                 {msg.citations && msg.citations.length > 0 && (
-                  <div className="mt-2.5 pt-2 border-t border-hm-rule flex items-center gap-1.5 flex-wrap">
-                    <span className="text-[10px] text-hm-muted font-mono uppercase tracking-wider">
-                      Sumber Faktual:
-                    </span>
-                    {msg.citations.map((p) => (
+                  <div className="mt-2.5 pt-2 border-t border-slate-200/80 flex flex-wrap items-center gap-1.5">
+                    <span className="text-[10px] text-slate-400 font-medium">Halaman Dokumen Terkait:</span>
+                    {msg.citations.map((page, idx) => (
                       <button
-                        key={p}
-                        onClick={() => onJumpToPage(p)}
-                        className="hm-citation-tag"
+                        key={idx}
+                        onClick={() => onJumpToPage(page)}
+                        className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 font-mono text-[10px] font-medium transition-colors cursor-pointer"
+                        title={`Buka Halaman ${page}`}
                       >
-                        <ArrowUpRight className="w-2.5 h-2.5" />
-                        <span>Halaman {p}</span>
+                        <Bookmark className="w-2.5 h-2.5 text-indigo-600" />
+                        <span>Hal {page}</span>
                       </button>
                     ))}
                   </div>
@@ -239,30 +235,33 @@ export const ChatModule: React.FC<ChatModuleProps> = ({ document, onJumpToPage }
         <div ref={messagesEndRef} />
       </div>
 
-      {/* Prompt Intake Bench */}
-      <div className="p-3 border-t border-hm-rule bg-hm-sheet">
-        <form onSubmit={handleSend} className="flex items-center gap-2">
-          <input
-            type="text"
-            value={inputQuestion}
-            onChange={(e) => setInputQuestion(e.target.value)}
-            disabled={isLoading}
-            placeholder="Tanyakan materi (misal: 'Jelaskan konsep utama di Bab 1')..."
-            className="flex-1 py-2 px-3 text-xs border border-hm-rule rounded-sm bg-hm-paper focus:bg-hm-sheet focus:border-hm-accent focus:outline-none disabled:opacity-50 font-sans"
-          />
-          <button
-            type="submit"
-            disabled={isLoading || !inputQuestion.trim()}
-            className="hm-btn-primary text-xs py-2 px-3 shrink-0 disabled:opacity-40"
-            title="Kirim Pertanyaan"
-          >
-            {isLoading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Send className="w-3.5 h-3.5" />}
-          </button>
-        </form>
-        <p className="text-[10px] font-mono text-hm-subtle mt-1.5 text-center">
-          Pencarian semantik berdasar Cosine Distance pgvector · 100% didukung sitasi
-        </p>
-      </div>
+      {/* Form Input Pertanyaan Modern */}
+      <form
+        onSubmit={handleSend}
+        className="p-3 border-t border-slate-200 bg-white flex items-center gap-2 shrink-0"
+      >
+        <input
+          type="text"
+          value={inputQuestion}
+          onChange={(e) => setInputQuestion(e.target.value)}
+          placeholder="Tanyakan materi berdasarkan dokumen ini..."
+          disabled={isLoading}
+          className="flex-1 px-3.5 py-2 rounded-lg border border-slate-200 bg-slate-50/50 hover:bg-white focus:bg-white text-xs text-slate-900 placeholder:text-slate-400 focus:outline-hidden focus:border-indigo-500 transition-colors"
+        />
+
+        <button
+          type="submit"
+          disabled={!inputQuestion.trim() || isLoading}
+          className="px-3.5 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 disabled:opacity-40 disabled:hover:bg-indigo-600 text-white text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer shrink-0"
+        >
+          {isLoading ? (
+            <Loader2 className="w-3.5 h-3.5 animate-spin" />
+          ) : (
+            <Send className="w-3.5 h-3.5" />
+          )}
+          <span>Kirim</span>
+        </button>
+      </form>
     </div>
   );
 };

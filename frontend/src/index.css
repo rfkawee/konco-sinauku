@@ -1,59 +1,53 @@
-/* Hallmark · v2.0.0 · index.css */
 @import './tokens.css';
 @import './base.css';
 
-/* Custom subtle scrollbar styling */
-::-webkit-scrollbar {
-  width: 5px;
-  height: 5px;
+/* Modern clean utility classes complementing Tailwind */
+.border-hairline {
+  border: 1px solid var(--color-border);
 }
 
-::-webkit-scrollbar-track {
-  background: var(--color-paper-2);
+.border-hairline-b {
+  border-bottom: 1px solid var(--color-border);
 }
 
-::-webkit-scrollbar-thumb {
-  background: var(--color-rule);
-  border-radius: var(--radius-xs);
+.border-hairline-t {
+  border-top: 1px solid var(--color-border);
 }
 
-::-webkit-scrollbar-thumb:hover {
-  background: var(--color-subtle);
+.border-hairline-r {
+  border-right: 1px solid var(--color-border);
 }
 
-/* Utilities for Paper & Ink */
-.bg-hm-paper { background-color: var(--color-paper); }
-.bg-hm-paper-2 { background-color: var(--color-paper-2); }
-.bg-hm-paper-3 { background-color: var(--color-paper-3); }
-.bg-hm-sheet { background-color: var(--color-sheet); }
-
-.text-hm-ink { color: var(--color-ink); }
-.text-hm-ink-2 { color: var(--color-ink-2); }
-.text-hm-muted { color: var(--color-muted); }
-.text-hm-subtle { color: var(--color-subtle); }
-.text-hm-accent { color: var(--color-accent); }
-
-.border-hm-rule { border-color: var(--color-rule); }
-.border-hm-rule-2 { border-color: var(--color-rule-2); }
-.border-hm-accent { border-color: var(--color-accent); }
-
-/* Keycap button style (Hallmark specialty for test/options) */
-.hm-keycap {
-  background: var(--color-sheet);
-  border: 1px solid var(--color-rule);
-  box-shadow: var(--shadow-keycap);
-  border-radius: var(--radius-sm);
-  transition: transform var(--dur-micro) var(--ease-standard),
-              box-shadow var(--dur-micro) var(--ease-standard),
-              border-color var(--dur-micro) var(--ease-standard);
+.border-hairline-l {
+  border-left: 1px solid var(--color-border);
 }
 
-.hm-keycap:hover:not(:disabled) {
-  border-color: var(--color-rule-2);
+.bg-canvas {
+  background-color: var(--color-canvas);
 }
 
-.hm-keycap:active:not(:disabled), .hm-keycap.active {
-  box-shadow: var(--shadow-keycap-pressed);
-  transform: translateY(1px);
-  border-color: var(--color-accent);
+.bg-canvas-subtle {
+  background-color: var(--color-canvas-subtle);
+}
+
+.bg-canvas-well {
+  background-color: var(--color-canvas-well);
+}
+
+/* Page Jump Pulse Indicator */
+@keyframes pagePulse {
+  0% {
+    box-shadow: 0 0 0 0 oklch(52% 0.22 264 / 0.5);
+  }
+  70% {
+    box-shadow: 0 0 0 6px oklch(52% 0.22 264 / 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 oklch(52% 0.22 264 / 0);
+  }
+}
+
+.pulse-highlight {
+  animation: pagePulse 1.2s cubic-bezier(0, 0, 0.2, 1);
+  border-color: var(--color-accent) !important;
 }

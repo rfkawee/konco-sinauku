@@ -1,11 +1,11 @@
 import React, { useState, useEffect } from 'react';
-import { MessageSquare, FileText, Award, PanelLeftClose, PanelLeftOpen, Loader2 } from 'lucide-react';
+import { MessageSquare, FileText, Award, PanelLeftClose, PanelLeftOpen } from 'lucide-react';
 import { Navbar } from './components/Navbar';
 import { LandingPage } from './components/LandingPage';
 import { AuthModal } from './components/AuthModal';
-import { LogoutModal } from './components/LogoutModal';
 import { DashboardModal } from './components/DashboardModal';
 import { SettingsModal } from './components/SettingsModal';
+import { LogoutModal } from './components/LogoutModal';
 import { DocumentSidebar } from './components/DocumentSidebar';
 import { PDFViewerPanel } from './components/PDFViewerPanel';
 import { ChatModule } from './components/ChatModule';
@@ -26,10 +26,11 @@ export const App: React.FC = () => {
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
   const [isAuthOpen, setIsAuthOpen] = useState(false);
   const [authNotice, setAuthNotice] = useState<string | null>(null);
-  const [isLogoutModalOpen, setIsLogoutModalOpen] = useState(false);
   const [isDashboardOpen, setIsDashboardOpen] = useState(false);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+  const [isLogoutConfirmOpen, setIsLogoutConfirmOpen] = useState(false);
   
+  // Ambil email & Member ID dari localStorage agar sesi tidak hilang saat refresh
   const [userEmail, setUserEmail] = useState<string | null>(() => {
     return localStorage.getItem('konco_user_email') || null;
   });
@@ -37,9 +38,9 @@ export const App: React.FC = () => {
     return getMemberId();
   });
 
+  // State untuk menyimpan file sementara saat user mengunggah sebelum login
   const [pendingFile, setPendingFile] = useState<File | null>(null);
   const [isAutoUploading, setIsAutoUploading] = useState(false);
-  const [autoUploadFileName, setAutoUploadFileName] = useState<string>('');
 
   const loadDocuments = async () => {
     try {
@@ -58,6 +59,7 @@ export const App: React.FC = () => {
   };
 
   useEffect(() => {
+    // 1. Pulihkan sesi aktif dari Supabase (khususnya setelah redirect login Google OAuth atau reload)
     const initAuthSession = async () => {
       if (isSupabaseConfigured) {
         try {
@@ -82,6 +84,7 @@ export const App: React.FC = () => {
 
     initAuthSession();
 
+    // 2. Pasang realtime auth listener dari Supabase
     let authSub: { unsubscribe: () => void } | null = null;
     if (isSupabaseConfigured) {
       const { data } = supabase.auth.onAuthStateChange((event, session) => {
@@ -95,82 +98,66 @@ export const App: React.FC = () => {
           loadDocuments();
         } else if (event === 'SIGNED_OUT') {
           clearMemberId();
+          setMemberIdState('MBR-GUEST');
           setUserEmail(null);
-          setMemberIdState(getMemberId());
           localStorage.removeItem('konco_user_email');
-          setDocuments([]);
-          setActiveDoc(null);
-          setView('landing');
+          loadDocuments();
         }
       });
       authSub = data.subscription;
     }
 
+    loadDocuments();
+
     return () => {
-      if (authSub) authSub.unsubscribe();
+      if (authSub) {
+        authSub.unsubscribe();
+      }
     };
   }, []);
-
-  useEffect(() => {
-    loadDocuments();
-  }, [memberId]);
 
   const handleSelectDoc = (doc: DocumentItem) => {
     setActiveDoc(doc);
     setCurrentPage(1);
   };
 
-  const handleJumpToPage = (pageNum: number) => {
-    setCurrentPage(pageNum);
-  };
-
-  const handleOpenWorkspace = (doc?: DocumentItem) => {
-    if (doc) {
-      setActiveDoc(doc);
-      setCurrentPage(1);
-    }
-    setView('workspace');
+  const handleOpenAuth = (noticeMsg?: string) => {
+    setAuthNotice(noticeMsg || null);
+    setIsAuthOpen(true);
   };
 
   const handleLogout = async () => {
     if (isSupabaseConfigured) {
-      await supabase.auth.signOut();
+      try {
+        await supabase.auth.signOut();
+      } catch (err) {
+        console.error('Error signing out from Supabase:', err);
+      }
     }
     clearMemberId();
-    setUserEmail(null);
-    setMemberIdState(getMemberId());
+    setMemberIdState('MBR-GUEST');
     localStorage.removeItem('konco_user_email');
-    setDocuments([]);
+    setUserEmail(null);
     setActiveDoc(null);
     setView('landing');
+    loadDocuments();
   };
 
   const handleFileSelectedPreAuth = (file: File) => {
     setPendingFile(file);
-    setAutoUploadFileName(file.name);
-    setAuthNotice(`Silakan masuk atau buat akun untuk menyimpan modul "${file.name}" ke ruang belajar Anda.`);
+    setAuthNotice(`File "${file.name}" siap diproses. Silakan masuk terlebih dahulu untuk langsung membuka materi di ruang belajar.`);
     setIsAuthOpen(true);
   };
 
   const handleAuthSuccess = async (email: string) => {
+    const newMemberId = generateMemberId(email);
     setUserEmail(email);
+    setMemberId(newMemberId);
+    setMemberIdState(newMemberId);
     localStorage.setItem('konco_user_email', email);
-    
-    if (isSupabaseConfigured) {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (user) {
-        const newMemberId = generateMemberId(email, user.id);
-        setMemberId(newMemberId);
-        setMemberIdState(newMemberId);
-      }
-    } else {
-      const newMemberId = generateMemberId(email);
-      setMemberId(newMemberId);
-      setMemberIdState(newMemberId);
-    }
-
     setIsAuthOpen(false);
     setAuthNotice(null);
+    loadDocuments();
 
     if (pendingFile) {
       const fileToUpload = pendingFile;
@@ -179,62 +166,74 @@ export const App: React.FC = () => {
 
       try {
         const newDoc = await uploadDocument(fileToUpload);
-        await loadDocuments();
+        setDocuments((prev) => [newDoc, ...prev.filter((d) => d.id !== newDoc.id)]);
         setActiveDoc(newDoc);
         setCurrentPage(1);
         setView('workspace');
-      } catch (err) {
-        console.error('Gagal mengunggah file pending setelah auth:', err);
-        alert('Gagal mengunggah file PDF setelah login. Silakan coba unggah kembali.');
-        loadDocuments();
+      } catch (err: unknown) {
+        console.error('Auto upload error:', err);
+        const msg = err instanceof Error ? err.message : 'Gagal mengunggah file PDF setelah login.';
+        alert(msg);
       } finally {
         setIsAutoUploading(false);
-        setAutoUploadFileName('');
       }
-    } else {
-      loadDocuments();
     }
   };
 
+  const handleUploadSuccess = (newDoc: DocumentItem) => {
+    setDocuments((prev) => [newDoc, ...prev.filter((d) => d.id !== newDoc.id)]);
+    setActiveDoc(newDoc);
+    setCurrentPage(1);
+    setView('workspace');
+  };
+
+  const handleOpenWorkspace = (doc?: DocumentItem) => {
+    if (doc) {
+      setActiveDoc(doc);
+      setCurrentPage(1);
+    } else if (documents.length > 0 && !activeDoc) {
+      setActiveDoc(documents[0]);
+    }
+    setView('workspace');
+  };
+
+  const handleJumpToPage = (pageNum: number) => {
+    setCurrentPage(pageNum);
+  };
+
   return (
-    <div className="h-screen flex flex-col bg-hm-paper text-hm-ink overflow-hidden font-sans">
+    <div className="flex flex-col h-screen w-screen overflow-hidden bg-white font-sans text-slate-900">
       {view === 'landing' ? (
-        <LandingPage
-          userEmail={userEmail}
-          memberId={memberId}
-          documents={documents}
-          onOpenAuth={(noticeMsg) => {
-            setAuthNotice(noticeMsg || null);
-            setIsAuthOpen(true);
-          }}
-          onLogout={() => setIsLogoutModalOpen(true)}
-          onUploadSuccess={(newDoc) => {
-            loadDocuments();
-            setActiveDoc(newDoc);
-            setCurrentPage(1);
-            setView('workspace');
-          }}
-          onOpenWorkspace={handleOpenWorkspace}
-          onFileSelectedPreAuth={handleFileSelectedPreAuth}
-          isAutoUploading={isAutoUploading}
-          onOpenDashboard={() => setIsDashboardOpen(true)}
-          onOpenSettings={() => setIsSettingsOpen(true)}
-        />
+        <div className="flex-1 overflow-y-auto">
+          <LandingPage
+            userEmail={userEmail}
+            memberId={memberId}
+            documents={documents}
+            onOpenAuth={handleOpenAuth}
+            onLogout={() => setIsLogoutConfirmOpen(true)}
+            onUploadSuccess={handleUploadSuccess}
+            onOpenWorkspace={handleOpenWorkspace}
+            onFileSelectedPreAuth={handleFileSelectedPreAuth}
+            isAutoUploading={isAutoUploading}
+            onOpenDashboard={() => setIsDashboardOpen(true)}
+            onOpenSettings={() => setIsSettingsOpen(true)}
+          />
+        </div>
       ) : (
         <>
-          {/* Navbar Workspace */}
+          {/* Navbar Workspace Minimalis */}
           <Navbar
             activeDoc={activeDoc}
             userEmail={userEmail}
             memberId={memberId}
             documentsCount={documents.length}
-            onLogout={() => setIsLogoutModalOpen(true)}
+            onLogout={() => setIsLogoutConfirmOpen(true)}
             onBackToLanding={() => setView('landing')}
             onOpenDashboard={() => setIsDashboardOpen(true)}
             onOpenSettings={() => setIsSettingsOpen(true)}
           />
 
-          {/* Main Workspace Layout */}
+          {/* Main Workspace Dual-Panel */}
           <div className="flex-1 flex overflow-hidden">
             {/* Sidebar Perpustakaan Materi */}
             {isSidebarOpen && (
@@ -246,72 +245,76 @@ export const App: React.FC = () => {
               />
             )}
 
-            {/* Konten Utama: Split-Screen Dual View */}
-            <main className="flex-1 flex flex-col overflow-hidden bg-hm-sheet">
-              {/* Bar Kontrol Sub-Header */}
-              <div className="h-10 bg-hm-paper-2 border-b border-hm-rule px-4 flex items-center justify-between text-xs shrink-0 select-none">
-                <button
-                  onClick={() => setIsSidebarOpen(!isSidebarOpen)}
-                  className="flex items-center gap-1.5 text-hm-muted hover:text-hm-ink font-display font-medium cursor-pointer transition-colors"
-                  title={isSidebarOpen ? 'Sembunyikan Sidebar' : 'Tampilkan Sidebar'}
-                >
-                  {isSidebarOpen ? <PanelLeftClose className="w-3.5 h-3.5" /> : <PanelLeftOpen className="w-3.5 h-3.5" />}
-                  <span>{isSidebarOpen ? 'Tutup Sidebar' : 'Buka Sidebar'}</span>
-                </button>
-
-                {/* Tab Selector untuk Panel Kanan (Hallmark Keycaps) */}
-                <div className="flex items-center gap-1 bg-hm-paper-3 p-0.5 rounded-xs border border-hm-rule">
+            {/* Split-Screen 50:50 Dual View */}
+            <main className="flex-1 flex flex-col md:flex-row overflow-hidden bg-white">
+              {/* Panel Kiri: In-App PDF Viewer (50%) */}
+              <div className="w-full md:w-1/2 h-1/2 md:h-full border-b md:border-b-0 md:border-r border-slate-200 flex flex-col overflow-hidden relative">
+                {/* Tombol Sidebar Toggle di Sudut Kiri PDF Panel */}
+                <div className="absolute top-2.5 left-2.5 z-20">
                   <button
-                    onClick={() => setActiveTab('chat')}
-                    className={`flex items-center gap-1.5 px-3 py-1 rounded-xs font-display text-xs transition-colors cursor-pointer ${
-                      activeTab === 'chat'
-                        ? 'bg-hm-sheet text-hm-ink font-semibold shadow-subtle border border-hm-rule'
-                        : 'text-hm-muted hover:text-hm-ink font-medium'
-                    }`}
+                    onClick={() => setIsSidebarOpen(!isSidebarOpen)}
+                    className="p-1 rounded bg-white/90 hover:bg-white text-slate-500 hover:text-slate-900 border border-slate-200 shadow-2xs transition-colors cursor-pointer"
+                    title={isSidebarOpen ? 'Sembunyikan Sidebar' : 'Tampilkan Sidebar'}
+                    aria-label={isSidebarOpen ? 'Sembunyikan Sidebar' : 'Tampilkan Sidebar'}
                   >
-                    <MessageSquare className="w-3.5 h-3.5 text-hm-accent" />
-                    <span>Tanya Jawab</span>
-                  </button>
-
-                  <button
-                    onClick={() => setActiveTab('summary')}
-                    className={`flex items-center gap-1.5 px-3 py-1 rounded-xs font-display text-xs transition-colors cursor-pointer ${
-                      activeTab === 'summary'
-                        ? 'bg-hm-sheet text-hm-ink font-semibold shadow-subtle border border-hm-rule'
-                        : 'text-hm-muted hover:text-hm-ink font-medium'
-                    }`}
-                  >
-                    <FileText className="w-3.5 h-3.5 text-hm-accent" />
-                    <span>Intisari</span>
-                  </button>
-
-                  <button
-                    onClick={() => setActiveTab('quiz')}
-                    className={`flex items-center gap-1.5 px-3 py-1 rounded-xs font-display text-xs transition-colors cursor-pointer ${
-                      activeTab === 'quiz'
-                        ? 'bg-hm-sheet text-hm-ink font-semibold shadow-subtle border border-hm-rule'
-                        : 'text-hm-muted hover:text-hm-ink font-medium'
-                    }`}
-                  >
-                    <Award className="w-3.5 h-3.5 text-hm-accent" />
-                    <span>Kuis Evaluasi</span>
+                    {isSidebarOpen ? <PanelLeftClose className="w-3.5 h-3.5" /> : <PanelLeftOpen className="w-3.5 h-3.5" />}
                   </button>
                 </div>
-              </div>
 
-              {/* Area Kerja Split View 50:50 */}
-              <div className="flex-1 flex flex-col md:flex-row overflow-hidden">
-                {/* Panel Kiri: In-App PDF Viewer (50%) */}
-                <div className="w-full md:w-1/2 h-1/2 md:h-full border-b md:border-b-0 md:border-r border-hm-rule overflow-hidden">
+                <div className="flex-1 h-full pl-8">
                   <PDFViewerPanel
                     document={activeDoc}
                     currentPage={currentPage}
                     onPageChange={setCurrentPage}
                   />
                 </div>
+              </div>
 
-                {/* Panel Kanan: 3 Modul Belajar (50%) */}
-                <div className="w-full md:w-1/2 h-1/2 md:h-full overflow-hidden bg-hm-sheet">
+              {/* Panel Kanan: 3 Modul Belajar dengan Floating Island Header (50%) */}
+              <div className="w-full md:w-1/2 h-1/2 md:h-full flex flex-col overflow-hidden bg-white relative">
+                {/* FLOATING ISLAND HEADER TAB SWITCHER */}
+                <div className="h-12 border-b border-slate-200/80 px-4 flex items-center justify-center shrink-0 bg-white/90 backdrop-blur-xs">
+                  <div className="flex items-center gap-1 bg-slate-100/80 p-1 rounded-lg border border-slate-200/70 shadow-2xs">
+                    <button
+                      onClick={() => setActiveTab('chat')}
+                      className={`flex items-center gap-1.5 px-3 py-1 rounded-md text-xs font-medium transition-colors cursor-pointer ${
+                        activeTab === 'chat'
+                          ? 'bg-white text-indigo-600 shadow-2xs font-semibold'
+                          : 'text-slate-600 hover:text-slate-900'
+                      }`}
+                    >
+                      <MessageSquare className="w-3.5 h-3.5" />
+                      <span>Tanya Jawab</span>
+                    </button>
+
+                    <button
+                      onClick={() => setActiveTab('summary')}
+                      className={`flex items-center gap-1.5 px-3 py-1 rounded-md text-xs font-medium transition-colors cursor-pointer ${
+                        activeTab === 'summary'
+                          ? 'bg-white text-indigo-600 shadow-2xs font-semibold'
+                          : 'text-slate-600 hover:text-slate-900'
+                      }`}
+                    >
+                      <FileText className="w-3.5 h-3.5" />
+                      <span>Ringkasan</span>
+                    </button>
+
+                    <button
+                      onClick={() => setActiveTab('quiz')}
+                      className={`flex items-center gap-1.5 px-3 py-1 rounded-md text-xs font-medium transition-colors cursor-pointer ${
+                        activeTab === 'quiz'
+                          ? 'bg-white text-indigo-600 shadow-2xs font-semibold'
+                          : 'text-slate-600 hover:text-slate-900'
+                      }`}
+                    >
+                      <Award className="w-3.5 h-3.5" />
+                      <span>Kuis Evaluasi</span>
+                    </button>
+                  </div>
+                </div>
+
+                {/* Konten Modul Terpilih */}
+                <div className="flex-1 overflow-hidden bg-white">
                   {activeTab === 'chat' && (
                     <ChatModule
                       document={activeDoc}
@@ -346,17 +349,8 @@ export const App: React.FC = () => {
           setIsAuthOpen(false);
           setAuthNotice(null);
           setPendingFile(null);
-          setAutoUploadFileName('');
         }}
         onSuccess={handleAuthSuccess}
-      />
-
-      {/* Modal Konfirmasi Logout */}
-      <LogoutModal
-        isOpen={isLogoutModalOpen}
-        onClose={() => setIsLogoutModalOpen(false)}
-        onConfirm={handleLogout}
-        userEmail={userEmail}
       />
 
       {/* Modal Dashboard Belajar */}
@@ -366,15 +360,9 @@ export const App: React.FC = () => {
         userEmail={userEmail}
         memberId={memberId}
         documents={documents}
-        onSelectDocAndOpenWorkspace={(doc) => {
-          setIsDashboardOpen(false);
-          setActiveDoc(doc);
-          setCurrentPage(1);
-          setView('workspace');
-        }}
       />
 
-      {/* Modal Pengaturan (Settings) */}
+      {/* Modal Pengaturan */}
       <SettingsModal
         isOpen={isSettingsOpen}
         onClose={() => setIsSettingsOpen(false)}
@@ -382,18 +370,13 @@ export const App: React.FC = () => {
         memberId={memberId}
       />
 
-      {/* Overlay Status Upload Otomatis Pasca-Login */}
-      {isAutoUploading && (
-        <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex flex-col items-center justify-center p-6 text-hm-ink text-center">
-          <div className="bg-hm-sheet rounded-sm p-8 max-w-sm w-full text-hm-ink flex flex-col items-center shadow-xl border border-hm-rule-2">
-            <Loader2 className="w-10 h-10 text-hm-accent animate-spin mb-4" />
-            <h3 className="text-base font-display font-bold text-hm-ink">Menyiapkan Ruang Belajar...</h3>
-            <p className="text-xs text-hm-muted mt-2 font-sans line-clamp-2">
-              Modul <span className="font-semibold text-hm-ink">{autoUploadFileName}</span> sedang diekstraksi dan diindeks secara otomatis.
-            </p>
-          </div>
-        </div>
-      )}
+      {/* Modal Konfirmasi Keluar (Logout) */}
+      <LogoutModal
+        isOpen={isLogoutConfirmOpen}
+        onClose={() => setIsLogoutConfirmOpen(false)}
+        onConfirm={handleLogout}
+        userEmail={userEmail}
+      />
     </div>
   );
 };
