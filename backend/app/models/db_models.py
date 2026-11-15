@@ -28,6 +28,7 @@ class Document(Base):
     chunks = relationship("DocumentChunk", back_populates="document", cascade="all, delete-orphan")
     chat_messages = relationship("ChatMessage", back_populates="document", cascade="all, delete-orphan")
     quizzes = relationship("QuizResult", back_populates="document", cascade="all, delete-orphan")
+    summaries = relationship("DocumentSummary", back_populates="document", cascade="all, delete-orphan")
 
 class DocumentChunk(Base):
     __tablename__ = "document_chunks"
@@ -68,3 +69,18 @@ class QuizResult(Base):
     created_at = Column(DateTime, default=datetime.utcnow)
 
     document = relationship("Document", back_populates="quizzes")
+
+class DocumentSummary(Base):
+    __tablename__ = "document_summaries"
+
+    id = Column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    document_id = Column(String(36), ForeignKey("documents.id", ondelete="CASCADE"), nullable=False, index=True)
+    user_id = Column(String(36), nullable=False, index=True)
+    topic = Column(String(255), nullable=True)
+    executive_summary = Column(Text, nullable=False)
+    key_points = Column(JSON, default=list) # List of key points
+    glossary = Column(JSON, default=dict) # Dict of key-value definitions
+    created_at = Column(DateTime, default=datetime.utcnow)
+    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+    document = relationship("Document", back_populates="summaries")

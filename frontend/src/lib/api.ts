@@ -146,11 +146,29 @@ export async function sendChatStreaming(
   }
 }
 
-export async function fetchSummary(documentId: string, topic?: string): Promise<SummaryData> {
+export async function fetchExistingSummary(documentId: string): Promise<SummaryData | null> {
+  try {
+    const res = await fetch(`${API_BASE}/summary?document_id=${encodeURIComponent(documentId)}`, {
+      method: 'GET',
+      headers: getHeaders(),
+    });
+    if (!res.ok) return null;
+    const data = await res.json();
+    return data || null;
+  } catch {
+    return null;
+  }
+}
+
+export async function fetchSummary(
+  documentId: string,
+  topic?: string,
+  forceRefresh: boolean = false
+): Promise<SummaryData> {
   const res = await fetch(`${API_BASE}/summary`, {
     method: 'POST',
     headers: getHeaders({ 'Content-Type': 'application/json' }),
-    body: JSON.stringify({ document_id: documentId, topic }),
+    body: JSON.stringify({ document_id: documentId, topic, force_refresh: forceRefresh }),
   });
   if (!res.ok) {
     const err = await res.json().catch(() => ({}));

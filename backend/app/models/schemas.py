@@ -46,6 +46,7 @@ class ChatResponse(BaseModel):
 class SummaryRequest(BaseModel):
     document_id: str
     topic: Optional[str] = None
+    force_refresh: Optional[bool] = False
 
 class SummaryResponse(BaseModel):
     document_id: str

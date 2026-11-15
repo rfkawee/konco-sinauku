@@ -313,27 +313,27 @@ export const App: React.FC = () => {
                   </div>
                 </div>
 
-                {/* Konten Modul Terpilih */}
-                <div className="flex-1 overflow-hidden bg-white">
-                  {activeTab === 'chat' && (
+                {/* Konten Modul Terpilih (Persistent Tab Memory) */}
+                <div className="flex-1 overflow-hidden bg-white relative">
+                  <div className={`h-full w-full ${activeTab === 'chat' ? 'block' : 'hidden'}`}>
                     <ChatModule
                       document={activeDoc}
                       onJumpToPage={handleJumpToPage}
                     />
-                  )}
+                  </div>
 
-                  {activeTab === 'summary' && (
+                  <div className={`h-full w-full ${activeTab === 'summary' ? 'block' : 'hidden'}`}>
                     <SummaryModule
                       document={activeDoc}
                     />
-                  )}
+                  </div>
 
-                  {activeTab === 'quiz' && (
+                  <div className={`h-full w-full ${activeTab === 'quiz' ? 'block' : 'hidden'}`}>
                     <QuizModule
                       document={activeDoc}
                       onJumpToPage={handleJumpToPage}
                     />
-                  )}
+                  </div>
                 </div>
               </div>
             </main>

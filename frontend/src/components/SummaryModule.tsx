@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
-import { Copy, Check, Sparkles, Loader2 } from 'lucide-react';
+import { Copy, Check, Sparkles, Loader2, CheckCircle2, RotateCw } from 'lucide-react';
 import type { DocumentItem, SummaryData } from '../types';
-import { fetchSummary } from '../lib/api';
+import { fetchSummary, fetchExistingSummary } from '../lib/api';
 
 interface SummaryModuleProps {
   document: DocumentItem | null;
@@ -13,13 +13,44 @@ export const SummaryModule: React.FC<SummaryModuleProps> = ({ document }) => {
   const [copied, setCopied] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
-  const loadSummary = async () => {
+  // Memuat ringkasan dari cache lokal, database backend, atau trigger generasi baru
+  const loadSummary = async (forceRefresh: boolean = false) => {
     if (!document) return;
+
+    // 1. Jika bukan forceRefresh, cek cache localStorage terlebih dahulu untuk respon instan
+    if (!forceRefresh) {
+      const cached = localStorage.getItem(`konco_summary_${document.id}`);
+      if (cached) {
+        try {
+          const parsed = JSON.parse(cached);
+          if (parsed && parsed.executive_summary) {
+            setSummaryData(parsed);
+            return;
+          }
+        } catch {
+          // ignore parsing error
+        }
+      }
+    }
+
     setLoading(true);
     setErrorMsg(null);
     try {
-      const data = await fetchSummary(document.id);
+      // 2. Jika bukan forceRefresh, periksa apakah backend sudah memiliki ringkasan tersimpan di database
+      if (!forceRefresh) {
+        const existing = await fetchExistingSummary(document.id);
+        if (existing && existing.executive_summary) {
+          setSummaryData(existing);
+          localStorage.setItem(`konco_summary_${document.id}`, JSON.stringify(existing));
+          setLoading(false);
+          return;
+        }
+      }
+
+      // 3. Jika belum ada atau user secara eksplisit meminta perbarui, panggil AI generator
+      const data = await fetchSummary(document.id, undefined, forceRefresh);
       setSummaryData(data);
+      localStorage.setItem(`konco_summary_${document.id}`, JSON.stringify(data));
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Gagal membuat ringkasan.';
       setErrorMsg(msg);
@@ -30,8 +61,22 @@ export const SummaryModule: React.FC<SummaryModuleProps> = ({ document }) => {
 
   useEffect(() => {
     if (document) {
+      // Cek cache lokal terlebih dahulu untuk menghindari jeda loading visual
+      const cached = localStorage.getItem(`konco_summary_${document.id}`);
+      if (cached) {
+        try {
+          const parsed = JSON.parse(cached);
+          if (parsed && parsed.executive_summary) {
+            setSummaryData(parsed);
+            return;
+          }
+        } catch {
+          // ignore
+        }
+      }
+
       setSummaryData(null);
-      loadSummary();
+      loadSummary(false);
     }
   }, [document?.id]);
 
@@ -52,14 +97,22 @@ export const SummaryModule: React.FC<SummaryModuleProps> = ({ document }) => {
   }
 
   return (
-    <div className="h-full flex flex-col bg-slate-50/50 overflow-y-auto p-4 space-y-4">
+    <div className="h-full flex flex-col bg-slate-50/50 overflow-y-auto p-4 space-y-4 font-sans">
       {/* Header Ringkasan */}
-      <div className="bg-white rounded-xl p-3.5 border border-slate-200 flex items-center justify-between shrink-0">
+      <div className="bg-white rounded-xl p-3.5 border border-slate-200 flex items-center justify-between shrink-0 shadow-2xs">
         <div>
-          <h2 className="text-xs font-bold text-slate-900 flex items-center gap-1.5">
-            <Sparkles className="w-3.5 h-3.5 text-indigo-600" />
-            <span>Intisari Materi Belajar</span>
-          </h2>
+          <div className="flex items-center gap-2">
+            <h2 className="text-xs font-bold text-slate-900 flex items-center gap-1.5">
+              <Sparkles className="w-3.5 h-3.5 text-indigo-600" />
+              <span>Intisari Materi Belajar</span>
+            </h2>
+            {summaryData && !loading && (
+              <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-medium font-sans">
+                <CheckCircle2 className="w-2.5 h-2.5 text-emerald-600" />
+                <span>Tersimpan</span>
+              </span>
+            )}
+          </div>
           <p className="text-[11px] text-slate-500 mt-0.5 font-mono">
             Berdasarkan {document.page_count} halaman materi
           </p>
@@ -77,11 +130,13 @@ export const SummaryModule: React.FC<SummaryModuleProps> = ({ document }) => {
           )}
 
           <button
-            onClick={loadSummary}
+            onClick={() => loadSummary(true)}
             disabled={loading}
-            className="px-2.5 py-1.5 rounded-lg bg-indigo-600 text-white text-xs font-semibold hover:bg-indigo-700 transition-colors cursor-pointer disabled:opacity-50"
+            className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-indigo-600 text-white text-xs font-semibold hover:bg-indigo-700 transition-colors cursor-pointer disabled:opacity-50"
+            title="Susun ulang ringkasan dengan analisis baru"
           >
-            {loading ? 'Menganalisis...' : 'Perbarui'}
+            <RotateCw className={`w-3 h-3 ${loading ? 'animate-spin' : ''}`} />
+            <span>{loading ? 'Menganalisis...' : 'Perbarui'}</span>
           </button>
         </div>
       </div>
@@ -102,7 +157,7 @@ export const SummaryModule: React.FC<SummaryModuleProps> = ({ document }) => {
       {summaryData && !loading && (
         <div className="space-y-4">
           {/* Ringkasan Eksekutif */}
-          <section className="bg-white rounded-xl p-4 border border-slate-200">
+          <section className="bg-white rounded-xl p-4 border border-slate-200 shadow-2xs">
             <h3 className="text-xs font-bold text-slate-900 uppercase tracking-wider text-[11px] text-slate-400 mb-2">
               Ringkasan Eksekutif
             </h3>
@@ -112,7 +167,7 @@ export const SummaryModule: React.FC<SummaryModuleProps> = ({ document }) => {
           </section>
 
           {/* Poin-Poin Kunci */}
-          <section className="bg-white rounded-xl p-4 border border-slate-200">
+          <section className="bg-white rounded-xl p-4 border border-slate-200 shadow-2xs">
             <h3 className="text-xs font-bold text-slate-900 uppercase tracking-wider text-[11px] text-slate-400 mb-2">
               Poin-Poin Inti ({summaryData.key_points.length} Butir)
             </h3>
@@ -130,7 +185,7 @@ export const SummaryModule: React.FC<SummaryModuleProps> = ({ document }) => {
 
           {/* Glosarium Definisi Istilah */}
           {Object.keys(summaryData.glossary).length > 0 && (
-            <section className="bg-white rounded-xl p-4 border border-slate-200">
+            <section className="bg-white rounded-xl p-4 border border-slate-200 shadow-2xs">
               <h3 className="text-xs font-bold text-slate-900 uppercase tracking-wider text-[11px] text-slate-400 mb-2">
                 Glosarium Istilah Kunci
               </h3>
